@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --color-navy-950: #091a2c;
+  --color-navy-900: #0f2942;
+  --color-navy-800: #163a5f;
+  --color-navy-700: #1e4b7a;
+  --color-navy-100: #e6eef7;
+  --color-navy-50: #f2f6fb;
+  --color-teal-700: #0f766e;
+  --color-teal-600: #0d9488;
+  --color-teal-500: #14b8a6;
+  --color-teal-100: #ccfbf1;
+  --color-teal-50: #f0fdfa;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: #f8fafc;
+    color: #0f172a;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .dark body {
+    background-color: #0b1120;
+    color: #f1f5f9;
+  }
+}
+
+/* Dark mode surface & typography harmony across all portals */
+.dark .bg-white {
+  background-color: #0f172a;
+}
+
+.dark .bg-slate-50 {
+  background-color: #1e293b;
+}
+
+.dark .bg-slate-100 {
+  background-color: #1e293b;
+}
+
+.dark .bg-navy-50 {
+  background-color: rgba(30, 58, 95, 0.45);
+}
+
+.dark .bg-teal-50,
+.dark .bg-teal-50\/40,
+.dark .bg-teal-50\/50,
+.dark .bg-teal-50\/70 {
+  background-color: rgba(13, 148, 136, 0.16);
+}
+
+.dark .bg-rose-50 {
+  background-color: rgba(225, 29, 72, 0.16);
+}
+
+.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.16);
+}
+
+.dark .border-slate-200 {
+  border-color: #334155;
+}
+
+.dark .border-slate-100 {
+  border-color: #1e293b;
+}
+
+.dark .border-teal-200 {
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+.dark .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+.dark .border-navy-100 {
+  border-color: #1e3a5f;
+}
+
+.dark .divide-slate-200 > :not(:last-child) {
+  border-color: #334155;
+}
+
+.dark .divide-slate-100 > :not(:last-child) {
+  border-color: #1e293b;
+}
+
+.dark .text-navy-900 {
+  color: #f1f5f9;
+}
+
+.dark .text-navy-800 {
+  color: #cbd5e1;
+}
+
+.dark .text-slate-900 {
+  color: #f1f5f9;
+}
+
+.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+
+.dark .text-slate-600 {
+  color: #94a3b8;
+}
+
+.dark .text-slate-500 {
+  color: #94a3b8;
+}
+
+.dark .text-teal-700,
+.dark .text-teal-800 {
+  color: #5eead4;
+}
+
+.dark .text-rose-900,
+.dark .text-rose-700 {
+  color: #fda4af;
+}
+
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-50\/70:hover {
+  background-color: #1e293b;
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  color-scheme: dark;
+}
+
+/* Subtle custom scrollbars for tables and sidebars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
