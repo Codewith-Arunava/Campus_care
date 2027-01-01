@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download } from 'lucide-react';
+import { Download, Star } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -44,23 +44,38 @@ export const ReportsAndAnalytics: React.FC = () => {
     };
   });
 
+  const ratedComplaints = complaints.filter((c) => typeof c.rating === 'number');
+  const avgRating =
+    ratedComplaints.length > 0
+      ? (ratedComplaints.reduce((sum, c) => sum + (c.rating ?? 0), 0) / ratedComplaints.length).toFixed(1)
+      : '—';
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Reports &amp; Analytics</h1>
           <p className="text-sm text-slate-500">
-            Visual breakdown of complaint statuses, priorities, and department resolution rates.
+            Visual breakdown of complaint statuses, priorities, satisfaction ratings, and department resolution rates.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => exportComplaintsToCsv(complaints)}
-          className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-teal-700"
-        >
-          <Download className="h-4 w-4" />
-          Export CSV Report
-        </button>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2">
+            <Star className="h-4.5 w-4.5 fill-amber-400 text-amber-500" />
+            <div className="text-xs">
+              <span className="font-bold text-navy-900">{avgRating} / 5</span>
+              <span className="ml-1 text-slate-500">({ratedComplaints.length} ratings)</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => exportComplaintsToCsv(complaints)}
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-teal-700"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV Report
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

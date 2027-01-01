@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  Eye,
+  EyeOff,
   GraduationCap,
   Lock,
   Mail,
   Moon,
+  Phone,
   ShieldCheck,
   Sun,
   UserPlus,
@@ -30,24 +33,24 @@ const ROLE_CONFIG: Record<
     subtitle: 'Raise complaints, track progress & verify repairs',
     icon: GraduationCap,
     demoEmail: 'aarav.sharma@campuscare.edu',
-    demoIdLabel: 'Campus Email or Roll No',
-    demoHint: 'Demo: aarav.sharma@campuscare.edu (or 22CS104) • password123',
+    demoIdLabel: 'Email, Phone Number, or Roll No',
+    demoHint: 'Demo: aarav.sharma@campuscare.edu (or +91 98765 43210 / 22CS104) • password123',
   },
   staff: {
     label: 'Department Staff',
     subtitle: 'Accept assigned tasks, update work & upload proof',
     icon: Wrench,
     demoEmail: 'rajesh.kumar@campuscare.edu',
-    demoIdLabel: 'Work Email or Employee ID',
-    demoHint: 'Demo: rajesh.kumar@campuscare.edu (or EMP-2041) • password123',
+    demoIdLabel: 'Email, Phone Number, or Employee ID',
+    demoHint: 'Demo: rajesh.kumar@campuscare.edu (or +91 98201 11202 / EMP-2041) • password123',
   },
   admin: {
     label: 'Administration',
     subtitle: 'Review complaints, assign departments & monitor SLAs',
     icon: ShieldCheck,
     demoEmail: 'meera.nair@campuscare.edu',
-    demoIdLabel: 'Official Admin Email',
-    demoHint: 'Demo: meera.nair@campuscare.edu • password123',
+    demoIdLabel: 'Admin Email or Phone Number',
+    demoHint: 'Demo: meera.nair@campuscare.edu (or +91 98100 55400) • password123',
   },
 };
 
@@ -55,9 +58,15 @@ export const AuthPage: React.FC = () => {
   const { signIn, signUp, departments, theme, toggleTheme } = useApp();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [role, setRole] = useState<UserRole>('student');
   const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetCode, setResetCode] = useState('');
+  const [resetStep, setResetStep] = useState<'request' | 'verify'>('request');
+  const [newPassword, setNewPassword] = useState('');
 
   // Shared fields
   const [identifier, setIdentifier] = useState('');
@@ -84,7 +93,10 @@ export const AuthPage: React.FC = () => {
 
   const cfg = ROLE_CONFIG[role];
 
-  const resetMessages = () => setError('');
+  const resetMessages = () => {
+    setError('');
+    setInfoMsg('');
+  };
 
   const handleRoleChange = (nextRole: UserRole) => {
     setRole(nextRole);
@@ -93,15 +105,17 @@ export const AuthPage: React.FC = () => {
     setPassword('');
   };
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const res = signIn(
+    setSubmitting(true);
+    const res = await signIn(
       role,
       identifier,
       password,
       role === 'staff' ? staffDeptId : undefined
     );
+    setSubmitting(false);
     if (!res.ok) {
       setError(res.error ?? 'Unable to sign in.');
       return;
@@ -109,22 +123,31 @@ export const AuthPage: React.FC = () => {
     navigate(`/${role}`, { replace: true });
   };
 
-  const handleQuickDemo = () => {
+  const handleQuickDemo = async () => {
     setError('');
-    const res = signIn(
+    setSubmitting(true);
+    const res = await signIn(
       role,
       cfg.demoEmail,
       'password123',
       role === 'staff' ? 'electrical' : undefined
     );
+    setSubmitting(false);
     if (res.ok) {
       navigate(`/${role}`, { replace: true });
+    } else {
+      setError(res.error ?? 'Unable to sign in.');
     }
   };
 
-  const handleSignUp = (e: React.FormEvent) => {
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!email.trim() && !phone.trim()) {
+      setError('Please enter at least a phone number or an email address.');
+      return;
+    }
 
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
@@ -136,11 +159,12 @@ export const AuthPage: React.FC = () => {
       return;
     }
 
-    const res = signUp({
+    setSubmitting(true);
+    const res = await signUp({
       role,
       name,
-      email,
-      phone,
+      email: email.trim() || undefined,
+      phone: phone.trim() || undefined,
       password,
       rollNo: role === 'student' ? rollNo : undefined,
       academicDepartment: role === 'student' ? academicDepartment : undefined,
@@ -157,6 +181,7 @@ export const AuthPage: React.FC = () => {
       shift: role === 'staff' ? shift : undefined,
       office: role === 'admin' ? adminOffice : undefined,
     });
+    setSubmitting(false);
 
     if (!res.ok) {
       setError(res.error ?? 'Unable to create account.');
@@ -305,7 +330,152 @@ export const AuthPage: React.FC = () => {
               </div>
             )}
 
-            {mode === 'signin' ? (
+            {infoMsg && (
+              <div className="mb-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs font-medium text-teal-800 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300">
+                {infoMsg}
+              </div>
+            )}
+
+            {mode === 'forgot' ? (
+              <div className="space-y-4">
+                {resetStep === 'request' ? (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      resetMessages();
+                      setSubmitting(true);
+                      try {
+                        const res = await fetch('/api/auth/forgot-password', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ identifier }),
+                        });
+                        const data = (await res.json()) as {
+                          message?: string;
+                          demoCode?: string;
+                          error?: string;
+                        };
+                        if (!res.ok) {
+                          setError(data.error ?? 'Could not request reset code.');
+                        } else {
+                          setInfoMsg(
+                            `${data.message ?? 'Code sent.'}${
+                              data.demoCode ? ` Demo Code: ${data.demoCode}` : ''
+                            }`
+                          );
+                          setResetStep('verify');
+                        }
+                      } catch {
+                        setError('Cannot reach the server.');
+                      } finally {
+                        setSubmitting(false);
+                      }
+                    }}
+                    className="space-y-4"
+                  >
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Registered Email or Phone Number
+                      </label>
+                      <input
+                        type="text"
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                        placeholder="Enter your email or phone number"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        required
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-60 dark:bg-teal-600"
+                    >
+                      {submitting ? 'Sending Code...' : 'Send 6-Digit Reset Code'}
+                    </button>
+                  </form>
+                ) : (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      resetMessages();
+                      setSubmitting(true);
+                      try {
+                        const res = await fetch('/api/auth/reset-password', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            identifier,
+                            code: resetCode,
+                            newPassword,
+                          }),
+                        });
+                        const data = (await res.json()) as { message?: string; error?: string };
+                        if (!res.ok) {
+                          setError(data.error ?? 'Reset failed.');
+                        } else {
+                          setInfoMsg(data.message ?? 'Password reset! Please sign in.');
+                          setMode('signin');
+                          setResetStep('request');
+                          setResetCode('');
+                          setNewPassword('');
+                        }
+                      } catch {
+                        setError('Cannot reach the server.');
+                      } finally {
+                        setSubmitting(false);
+                      }
+                    }}
+                    className="space-y-4"
+                  >
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        6-Digit Reset Code
+                      </label>
+                      <input
+                        type="text"
+                        value={resetCode}
+                        onChange={(e) => setResetCode(e.target.value)}
+                        placeholder="123456"
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        New Password
+                      </label>
+                      <input
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Minimum 6 characters"
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        required
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+                    >
+                      {submitting ? 'Resetting...' : 'Reset Password'}
+                    </button>
+                  </form>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin');
+                    setResetStep('request');
+                    resetMessages();
+                  }}
+                  className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                >
+                  ← Back to Sign In
+                </button>
+              </div>
+            ) : mode === 'signin' ? (
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -350,21 +520,44 @@ export const AuthPage: React.FC = () => {
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3.5 text-sm text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                       required
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setResetStep('request');
+                      resetMessages();
+                    }}
+                    className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                  >
+                    Forgot password?
+                  </button>
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-navy-800 dark:bg-teal-600 dark:hover:bg-teal-700"
+                  disabled={submitting}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-navy-800 disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-700"
                 >
-                  Sign In as {cfg.label}
+                  {submitting ? 'Signing In...' : `Sign In as ${cfg.label}`}
                   <ArrowRight className="h-4 w-4" />
                 </button>
 
@@ -399,16 +592,18 @@ export const AuthPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-600">
-                      Phone Number <span className="text-rose-500">*</span>
+                      Phone Number <span className="text-xs font-normal text-slate-400">(or Email below)</span>
                     </label>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98765 00000"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      required
-                    />
+                    <div className="relative">
+                      <Phone className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+91 98765 00000"
+                        className="w-full rounded-xl border border-slate-200 py-2 pl-8 pr-3 text-sm focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -419,7 +614,7 @@ export const AuthPage: React.FC = () => {
                       : role === 'staff'
                       ? 'Work Email'
                       : 'Official Admin Email'}{' '}
-                    <span className="text-rose-500">*</span>
+                    <span className="text-xs font-normal text-slate-400">(Required if no phone number)</span>
                   </label>
                   <input
                     type="email"
@@ -427,7 +622,6 @@ export const AuthPage: React.FC = () => {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@campuscare.edu"
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                    required
                   />
                 </div>
 
@@ -596,22 +790,47 @@ export const AuthPage: React.FC = () => {
                   <label className="mb-1 block text-xs font-semibold text-slate-600">
                     Password <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                    required
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      className="w-full rounded-xl border border-slate-200 py-2 pl-3 pr-10 text-sm focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setResetStep('request');
+                      resetMessages();
+                    }}
+                    className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                  >
+                    Forgot password?
+                  </button>
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-teal-700"
+                  disabled={submitting}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-teal-700 disabled:opacity-60"
                 >
                   <UserPlus className="h-4 w-4" />
-                  Create {cfg.label} Account
+                  {submitting ? 'Creating Account...' : `Create ${cfg.label} Account`}
                 </button>
               </form>
             )}

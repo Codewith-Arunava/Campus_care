@@ -25,7 +25,14 @@ import { StudentLayout } from './portals/student/StudentLayout';
 import { StudentProfile } from './portals/student/StudentProfile';
 
 const RoleRedirect: React.FC = () => {
-  const { activeRole, isAuthenticated } = useApp();
+  const { activeRole, isAuthenticated, authLoading } = useApp();
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-500 dark:bg-slate-950 dark:text-slate-300">
+        Restoring session...
+      </div>
+    );
+  }
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace />;
   }
@@ -33,7 +40,14 @@ const RoleRedirect: React.FC = () => {
 };
 
 const ProtectedPortal: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useApp();
+  const { isAuthenticated, authLoading } = useApp();
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-500 dark:bg-slate-950 dark:text-slate-300">
+        Restoring session...
+      </div>
+    );
+  }
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace />;
   }

@@ -23,6 +23,7 @@ export const AssignedComplaints: React.FC = () => {
     complaints,
     activeDepartmentId,
     globalSearch,
+    uploadPhoto,
     acceptTask,
     startWork,
     updateTaskProgress,
@@ -78,12 +79,11 @@ export const AssignedComplaints: React.FC = () => {
     );
   });
 
-  const handleAfterPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAfterPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setAfterPhotoUrl(reader.result as string);
-    reader.readAsDataURL(file);
+    const uploadedUrl = await uploadPhoto(file);
+    if (uploadedUrl) setAfterPhotoUrl(uploadedUrl);
   };
 
   return (

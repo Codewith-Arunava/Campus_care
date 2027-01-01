@@ -78,6 +78,8 @@ export interface Complaint {
   delayReason?: string;
   reopenReason?: string;
   progressPercent: number;
+  rating?: number;
+  ratingFeedback?: string;
   timeline: TimelineEvent[];
 }
 

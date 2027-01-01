@@ -6,7 +6,7 @@ import { CAMPUS_BUILDINGS, COMPLAINT_CATEGORIES } from '../../data/mockData';
 import type { ComplaintCategory } from '../../types';
 
 export const RaiseComplaint: React.FC = () => {
-  const { generateNextComplaintId, submitComplaint } = useApp();
+  const { generateNextComplaintId, submitComplaint, uploadPhoto } = useApp();
   const navigate = useNavigate();
 
   const nextId = generateNextComplaintId();
@@ -17,30 +17,32 @@ export const RaiseComplaint: React.FC = () => {
   const [floorRoom, setFloorRoom] = useState('');
   const [description, setDescription] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      setError('Please select an image smaller than 4 MB.');
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Please select an image smaller than 5 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPhotoUrl(reader.result as string);
-      setError('');
-    };
-    reader.readAsDataURL(file);
+    setUploading(true);
+    setError('');
+    const uploadedUrl = await uploadPhoto(file);
+    setUploading(false);
+    if (uploadedUrl) {
+      setPhotoUrl(uploadedUrl);
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !floorRoom.trim() || !description.trim()) {
       setError('Please fill in all required fields before submitting.');
       return;
     }
-    submitComplaint({
+    const created = await submitComplaint({
       title,
       category,
       building,
@@ -48,7 +50,9 @@ export const RaiseComplaint: React.FC = () => {
       description,
       photoUrl,
     });
-    navigate('/student/complaints');
+    if (created) {
+      navigate('/student/complaints');
+    }
   };
 
   return (
@@ -174,9 +178,9 @@ export const RaiseComplaint: React.FC = () => {
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center transition-colors hover:border-teal-400 hover:bg-teal-50/30">
               <ImagePlus className="h-7 w-7 text-slate-400" />
               <span className="mt-2 text-sm font-medium text-navy-900">
-                Click to upload an image
+                {uploading ? 'Uploading image...' : 'Click to upload an image'}
               </span>
-              <span className="mt-0.5 text-xs text-slate-500">PNG, JPG up to 4 MB</span>
+              <span className="mt-0.5 text-xs text-slate-500">PNG, JPG up to 5 MB</span>
               <input
                 type="file"
                 accept="image/*"

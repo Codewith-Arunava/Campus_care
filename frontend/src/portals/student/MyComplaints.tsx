@@ -7,6 +7,7 @@ import {
   MapPin,
   RotateCcw,
   Search,
+  Star,
 } from 'lucide-react';
 import { ComplaintTimeline } from '../../components/common/ComplaintTimeline';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -33,6 +34,9 @@ export const MyComplaints: React.FC = () => {
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [reopenTarget, setReopenTarget] = useState<Complaint | null>(null);
   const [reopenReason, setReopenReason] = useState('');
+  const [confirmTarget, setConfirmTarget] = useState<Complaint | null>(null);
+  const [ratingValue, setRatingValue] = useState<number>(5);
+  const [ratingFeedback, setRatingFeedback] = useState('');
 
   const myComplaints = complaints.filter((c) => c.studentId === studentProfile.id);
 
@@ -175,7 +179,11 @@ export const MyComplaints: React.FC = () => {
                         {c.status === 'Resolved' && (
                           <button
                             type="button"
-                            onClick={() => confirmResolution(c.id)}
+                            onClick={() => {
+                              setConfirmTarget(c);
+                              setRatingValue(5);
+                              setRatingFeedback('');
+                            }}
                             className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -234,7 +242,11 @@ export const MyComplaints: React.FC = () => {
               {activeDetail.status === 'Resolved' && (
                 <button
                   type="button"
-                  onClick={() => confirmResolution(activeDetail.id)}
+                  onClick={() => {
+                    setConfirmTarget(activeDetail);
+                    setRatingValue(5);
+                    setRatingFeedback('');
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
                 >
                   <CheckCircle2 className="h-4 w-4" />
@@ -335,6 +347,81 @@ export const MyComplaints: React.FC = () => {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Confirm Resolution & Rating Modal */}
+      <Modal
+        open={Boolean(confirmTarget)}
+        onClose={() => setConfirmTarget(null)}
+        title={`Confirm Resolution — ${confirmTarget?.id ?? ''}`}
+        subtitle="Rate the repair quality to close this complaint."
+        size="md"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!confirmTarget) return;
+            await confirmResolution(confirmTarget.id, ratingValue, ratingFeedback);
+            setConfirmTarget(null);
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Satisfaction Rating
+            </label>
+            <div className="flex items-center gap-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setRatingValue(star)}
+                  className="rounded-lg p-1.5 transition-transform hover:scale-110"
+                  aria-label={`Rate ${star} stars`}
+                >
+                  <Star
+                    className={`h-7 w-7 ${
+                      star <= ratingValue
+                        ? 'fill-amber-400 text-amber-400'
+                        : 'text-slate-300 dark:text-slate-600'
+                    }`}
+                  />
+                </button>
+              ))}
+              <span className="ml-2 text-sm font-semibold text-navy-900">{ratingValue} / 5</span>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">
+              Feedback (Optional)
+            </label>
+            <textarea
+              rows={3}
+              value={ratingFeedback}
+              onChange={(e) => setRatingFeedback(e.target.value)}
+              placeholder="Share any comments about the repair speed or quality..."
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setConfirmTarget(null)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Confirm &amp; Close
+            </button>
+          </div>
+        </form>
       </Modal>
 
       {/* Reopen Reason Modal */}
